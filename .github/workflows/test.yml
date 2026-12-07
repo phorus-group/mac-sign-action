@@ -1,0 +1,16 @@
+name: "Test"
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Script tests
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: tests/run.sh

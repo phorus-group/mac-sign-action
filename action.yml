@@ -1,0 +1,44 @@
+name: Mac Sign Action
+description: A GitHub Action to sign Mac code ad hoc or with one self-signed certificate, without the Hardened Runtime
+
+inputs:
+  paths:
+    description: "Space-separated paths to sign, such as an application bundle or a folder of libraries"
+    required: true
+  certificate:
+    description: "The certificate and its private key as a base64 .p12. Empty signs ad hoc"
+    required: false
+    default: ""
+  certificate-password:
+    description: "Password of the .p12"
+    required: false
+    default: ""
+  entitlements:
+    description: "Path to an entitlements plist. Empty signs without entitlements"
+    required: false
+    default: ""
+outputs:
+  certificate-sha1:
+    description: "SHA-1 of the signing certificate, or ad-hoc"
+    value: ${{ steps.sign.outputs.certificate-sha1 }}
+
+runs:
+  using: composite
+  steps:
+    - name: "Sign"
+      id: sign
+      shell: bash
+      env:
+        SIGN_PATHS: ${{ inputs.paths }}
+        CERTIFICATE_BASE64: ${{ inputs.certificate }}
+        CERTIFICATE_PASSWORD: ${{ inputs.certificate-password }}
+        ENTITLEMENTS: ${{ inputs.entitlements }}
+      run: '"$GITHUB_ACTION_PATH/scripts/sign.sh"'
+
+    - name: "Report signature"
+      shell: bash
+      run: |
+        echo "## Signature" >> "$GITHUB_STEP_SUMMARY"
+        echo "| Metric | Value |" >> "$GITHUB_STEP_SUMMARY"
+        echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
+        echo "| Certificate SHA-1 | ${{ steps.sign.outputs.certificate-sha1 }} |" >> "$GITHUB_STEP_SUMMARY"
