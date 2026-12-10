@@ -35,7 +35,7 @@ start.
 - uses: phorus-group/mac-sign-action@main
   id: sign
   with:
-    paths: dist/Tannin.app
+    paths: dist/MyApp.app
     certificate: ${{ secrets.MAC_SIGNING_CERTIFICATE }}
     certificate-password: ${{ secrets.MAC_SIGNING_PASSWORD }}
 
