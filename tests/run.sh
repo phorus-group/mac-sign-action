@@ -5,6 +5,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d "$here/work.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 fail=0
+search_list_before="$(security list-keychains -d user)"
 
 check() {
   if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi
@@ -35,5 +36,6 @@ check "the certificate signs" 'printf "%s" "$details" | grep -q "Authority=testn
 check "the reported SHA-1 is the certificate's" 'grep -q "certificate-sha1=$expected" "$work/certified.out"'
 check "hardened runtime is off" '! printf "%s" "$details" | grep -q "(runtime)"'
 check "the temporary keychain is removed" '! security list-keychains | grep -q "$work"'
+check "the keychain search list is restored" '[ "$(security list-keychains -d user)" = "$search_list_before" ]'
 
 exit "$fail"

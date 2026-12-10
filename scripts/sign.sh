@@ -4,9 +4,13 @@ set -euo pipefail
 read -r -a targets <<< "${SIGN_PATHS:?SIGN_PATHS is empty}"
 identity="-"
 keychain=""
+search_list=()
 
 cleanup() {
   if [ -n "$keychain" ]; then
+    if [ "${#search_list[@]}" -gt 0 ]; then
+      security list-keychains -d user -s "${search_list[@]}" 2>/dev/null || true
+    fi
     security delete-keychain "$keychain" 2>/dev/null || true
   fi
 }
@@ -22,6 +26,12 @@ if [ -n "${CERTIFICATE_BASE64:-}" ]; then
   security unlock-keychain -p "$keychain_password" "$keychain"
   security import "$work/certificate.p12" -k "$keychain" -P "${CERTIFICATE_PASSWORD:-}" -T /usr/bin/codesign
   security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+  while IFS= read -r line; do
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line#\"}"
+    search_list+=("${line%\"}")
+  done < <(security list-keychains -d user)
+  security list-keychains -d user -s "$keychain" "${search_list[@]}"
   identity="$(security find-identity -p codesigning "$keychain" | awk '$1 == "1)" && $2 ~ /^[0-9A-F]+$/ && length($2) == 40 {print $2; exit}')"
   if [ -z "$identity" ]; then
     security find-identity -p codesigning "$keychain"
