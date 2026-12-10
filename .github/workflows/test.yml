@@ -14,3 +14,46 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: tests/run.sh
+
+  notify-start:
+    name: Notify pipeline started
+    runs-on: ubuntu-latest
+    outputs:
+      notifications-thread-ts: ${{ steps.slack.outputs.notifications-thread-ts }}
+    steps:
+      - uses: phorus-group/slack-pipeline-notify-action@main
+        id: slack
+        with:
+          slack-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          notifications-channel: "C0AMP6VM0EB"
+          status: running
+
+  notify-end:
+    name: Notify pipeline finished
+    needs: [test]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    outputs:
+      notifications-thread-ts: ${{ steps.slack.outputs.notifications-thread-ts }}
+    steps:
+      - uses: phorus-group/slack-pipeline-notify-action@main
+        id: slack
+        with:
+          slack-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          notifications-channel: "C0AMP6VM0EB"
+          status: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
+
+  ci-assistant:
+    needs: [test, notify-start, notify-end]
+    if: ${{ failure() }}
+    uses: phorus-group/workflows/.github/workflows/ci-assistant.yml@main
+    with:
+      slack-failure-channel: "C0AMP6VM0EB"
+      slack-thread-ts: ${{ needs.notify-end.outputs.notifications-thread-ts || needs.notify-start.outputs.notifications-thread-ts }}
+      admin-users: ${{ vars.CI_ASSISTANT_ADMIN_USERS }}
+      banned-users: ${{ vars.CI_ASSISTANT_BANNED_USERS }}
+      github-app-id: "3210197"
+    secrets:
+      claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      slack-bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+      github-app-private-key: ${{ secrets.CI_ASSISTANT_PRIVATE_KEY }}
