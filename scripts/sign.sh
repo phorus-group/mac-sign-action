@@ -41,7 +41,7 @@ if [ -n "${CERTIFICATE_BASE64:-}" ]; then
   rm -f "$work/certificate.p12"
 fi
 
-entitlements=()
+entitlements=(--preserve-metadata=entitlements)
 if [ -n "${ENTITLEMENTS:-}" ]; then
   entitlements=(--entitlements "$ENTITLEMENTS")
 fi

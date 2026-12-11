@@ -14,7 +14,7 @@ inputs:
     required: false
     default: ""
   entitlements:
-    description: "Path to an entitlements plist. Empty signs without entitlements"
+    description: "Path to an entitlements plist. Empty keeps the entitlements each file was signed with"
     required: false
     default: ""
 outputs:

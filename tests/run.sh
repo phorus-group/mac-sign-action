@@ -20,6 +20,14 @@ details="$(codesign -dv "$work/adhoc" 2>&1)"
 check "no certificate signs ad hoc" 'printf "%s" "$details" | grep -q "Signature=adhoc"'
 check "ad hoc reports ad-hoc" 'grep -q "certificate-sha1=ad-hoc" "$work/adhoc.out"'
 
+mkdir -p "$work/T.app/Contents/MacOS" "$work/T.app/Contents/Helpers/H.app/Contents/MacOS"
+cp "$work/adhoc" "$work/T.app/Contents/MacOS/T"
+cp "$work/adhoc" "$work/T.app/Contents/Helpers/H.app/Contents/MacOS/H"
+printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>com.apple.security.custom-x18-abi-toggle</key><true/></dict></plist>\n' > "$work/helper.plist"
+codesign --force --sign - --entitlements "$work/helper.plist" "$work/T.app/Contents/Helpers/H.app" 2> /dev/null
+SIGN_PATHS="$work/T.app" "$here/../scripts/sign.sh" > /dev/null
+check "a nested helper keeps its entitlements" 'codesign -d --entitlements - "$work/T.app/Contents/Helpers/H.app" 2>&1 | grep -q custom-x18-abi-toggle'
+
 password="$(openssl rand -hex 12)"
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=testname" \
   -addext "extendedKeyUsage=codeSigning" -addext "keyUsage=digitalSignature" \

@@ -22,7 +22,8 @@ Developer ID.
 - With `certificate`, imports the `.p12` into a temporary keychain with a random password, signs
   each path with its identity, and deletes the keychain at the end, also after a failure.
 - Signs with `--deep`, without the Hardened Runtime and without a timestamp, and with the
-  entitlements of `entitlements` when it is set.
+  entitlements of `entitlements` when it is set. Without it, each signed file and each nested
+  bundle keeps the entitlements it was signed with.
 - Runs `codesign --verify --deep --strict` on each path.
 - Returns the SHA-1 of the certificate, or `ad-hoc`, and writes it to the step summary.
 
