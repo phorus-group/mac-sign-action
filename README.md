@@ -24,7 +24,9 @@ Developer ID.
 - Signs with `--deep`, without the Hardened Runtime and without a timestamp, and with the
   entitlements of `entitlements` when it is set. Without it, each signed file and each nested
   bundle keeps the entitlements it was signed with.
-- Runs `codesign --verify --deep --strict` on each path.
+- Signs a folder that is not a bundle file by file: each Mach-O file outside a bundle, then each
+  bundle inside it.
+- Runs `codesign --verify --deep --strict` on each file and bundle it signs.
 - Returns the SHA-1 of the certificate, or `ad-hoc`, and writes it to the step summary.
 
 The code is not notarised, so macOS asks the user to allow it under Privacy & Security on the first

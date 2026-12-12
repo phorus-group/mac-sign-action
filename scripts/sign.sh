@@ -50,10 +50,26 @@ if [ -n "$keychain" ]; then
   keychain_option=(--keychain "$keychain")
 fi
 
-for target in "${targets[@]}"; do
+sign() {
   codesign --force --deep --timestamp=none --sign "$identity" \
-    ${keychain_option[@]+"${keychain_option[@]}"} ${entitlements[@]+"${entitlements[@]}"} "$target"
-  codesign --verify --deep --strict "$target"
+    ${keychain_option[@]+"${keychain_option[@]}"} ${entitlements[@]+"${entitlements[@]}"} "$1"
+  codesign --verify --deep --strict "$1"
+}
+
+bundle='.*\.(app|framework|bundle|appex|xpc|plugin)'
+for target in "${targets[@]}"; do
+  if [ -d "$target" ] && ! [[ "${target%/}" =~ ^$bundle$ ]]; then
+    while IFS= read -r -d '' file; do
+      if [[ "$(file -b "$file")" == Mach-O* ]]; then
+        sign "$file"
+      fi
+    done < <(find -E "$target" -type d -regex "$bundle" -prune -o -type f -print0)
+    while IFS= read -r -d '' nested; do
+      sign "$nested"
+    done < <(find -E "$target" -mindepth 1 -type d -regex "$bundle" -prune -print0)
+  else
+    sign "$target"
+  fi
 done
 
 if [ "$identity" = "-" ]; then

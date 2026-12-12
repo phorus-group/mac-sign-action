@@ -28,6 +28,16 @@ codesign --force --sign - --entitlements "$work/helper.plist" "$work/T.app/Conte
 SIGN_PATHS="$work/T.app" "$here/../scripts/sign.sh" > /dev/null
 check "a nested helper keeps its entitlements" 'codesign -d --entitlements - "$work/T.app/Contents/Helpers/H.app" 2>&1 | grep -q custom-x18-abi-toggle'
 
+mkdir -p "$work/tree/lib/wine" "$work/tree/lib/wine/aarch64-unix/wine.app/Contents/MacOS"
+cp "$work/adhoc" "$work/tree/lib/wine/ntdll.so"
+printf 'text\n' > "$work/tree/lib/wine/notes.txt"
+cp "$work/adhoc" "$work/tree/lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine"
+codesign --force --sign - --entitlements "$work/helper.plist" "$work/tree/lib/wine/aarch64-unix/wine.app" 2> /dev/null
+codesign --remove-signature "$work/tree/lib/wine/ntdll.so"
+SIGN_PATHS="$work/tree" "$here/../scripts/sign.sh" > /dev/null
+check "a plain folder has each of its Mach-O files signed" 'codesign --verify --strict "$work/tree/lib/wine/ntdll.so"'
+check "a bundle inside a plain folder keeps its entitlements" 'codesign -d --entitlements - "$work/tree/lib/wine/aarch64-unix/wine.app" 2>&1 | grep -q custom-x18-abi-toggle'
+
 password="$(openssl rand -hex 12)"
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=testname" \
   -addext "extendedKeyUsage=codeSigning" -addext "keyUsage=digitalSignature" \
