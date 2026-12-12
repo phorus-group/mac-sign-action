@@ -9,26 +9,11 @@ Developer ID.
 
 ## Table of contents
 
-- [What this action does](#what-this-action-does)
 - [Usage](#usage)
 - [Inputs and outputs](#inputs-and-outputs)
 - [Building and contributing](#building-and-contributing)
 
 ---
-
-## What this action does
-
-- Without `certificate`, signs each path of `paths` ad hoc with `codesign --sign -`.
-- With `certificate`, imports the `.p12` into a temporary keychain with a random password, signs
-  each path with its identity, and deletes the keychain at the end, also after a failure.
-- Signs with `--deep`, without the Hardened Runtime and without a timestamp, and with the
-  entitlements of `entitlements` when it is set. Without it, each signed file and each nested
-  bundle keeps the entitlements it was signed with.
-- Runs `codesign --verify --deep --strict` on each path.
-- Returns the SHA-1 of the certificate, or `ad-hoc`, and writes it to the step summary.
-
-The code is not notarised, so macOS asks the user to allow it under Privacy & Security on the first
-start.
 
 ## Usage
 
@@ -55,8 +40,7 @@ start.
 
 ## Building and contributing
 
-`tests/run.sh` signs a small program ad hoc and with a certificate made for the test, and checks
-the signature with `codesign`.
+Run the tests with `tests/run.sh`.
 
 ## Authors and acknowledgment
 
